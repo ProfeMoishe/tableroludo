@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Tablero de Ludo - Juego de mesa clásico</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none; /* Evita selección de texto/fichas al hacer clic rápido */
+        }
+
+        body {
+            background: linear-gradient(145deg, #2a5f3a 0%, #1e3a2f 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Roboto', 'Poppins', system-ui, -apple-system, sans-serif;
+            padding: 20px;
+        }
+
+        /* Contenedor principal para centrar el tablero y dar efecto de sombra */
+        .game-container {
+            background: #c49a6c;
+            border-radius: 48px;
+            padding: 24px 24px 24px 24px;
+            box-shadow: 0 30px 35px rgba(0, 0, 0, 0.5), inset 0 1px 4px rgba(255, 255, 255, 0.4);
+        }
+
+        /* Tablero Ludo estilo clásico (cuadrícula + caminos) */
+        .ludo-board {
+            display: grid;
+            grid-template-columns: repeat(15, 1fr);
+            grid-template-rows: repeat(15, 1fr);
+            aspect-ratio: 1 / 1;
+            width: min(85vw, 85vh, 700px);
+            background-color: #f9e7c2;
+            border-radius: 28px;
+            overflow: hidden;
+            box-shadow: inset 0 0 0 3px #e7c894, 0 12px 28px rgba(0, 0, 0, 0.3);
+            border: 6px solid #f0d49a;
+        }
+
+        /* Casillas base: todas tendrán un fondo neutro o transparente, luego colores específicos por posición */
+        .cell {
+            background-color: #fef0cf;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.7rem;
+            transition: all 0.05s linear;
+            box-shadow: inset 0 0 0 0.5px rgba(0,0,0,0.05);
+        }
+
+        /* Estilos especiales para las casillas de los caminos de cada color */
+        /* Rojo (esquina superior derecha) */
+        .red-path {
+            background-color: #ffcdd2;
+            background-image: radial-gradient(circle at 30% 35%, rgba(220, 60, 60, 0.15) 2%, transparent 2.5%);
+            background-size: 12px 12px;
+        }
+        /* Verde (esquina superior izquierda) */
+        .green-path {
+            background-color: #c8e6c9;
+            background-image: radial-gradient(circle at 70% 65%, rgba(40, 140, 40, 0.15) 2%, transparent 2.5%);
+            background-size: 12px 12px;
+        }
+        /* Amarillo (esquina inferior izquierda) */
+        .yellow-path {
+            background-color: #fff9c4;
+            background-image: radial-gradient(circle at 25% 70%, rgba(210, 180, 20, 0.2) 2%, transparent 2.5%);
+            background-size: 12px 12px;
+        }
+        /* Azul (esquina inferior derecha) */
+        .blue-path {
+            background-color: #bbdef5;
+            background-image: radial-gradient(circle at 70% 30%, rgba(30, 100, 200, 0.15) 2%, transparent 2.5%);
+            background-size: 12px 12px;
+        }
+
+        /* Zonas de meta (centrales de cada color) y casillas especiales (estrella/seguro) */
+        .safe-star {
+            background: radial-gradient(ellipse at center, #ffd966 20%, #f7b32b 80%);
+            position: relative;
+            box-shadow: inset 0 0 0 1px #fce181;
+        }
+        .safe-star::after {
+            content: "★";
+            font-size: 1.1rem;
+            color: #a55217;
+            text-shadow: 0 1px 0 #ffdd99;
+            opacity: 0.85;
+        }
+
+        /* Casillas de "home" (los rectángulos de color para las fichas iniciales) */
+        .home-red {
+            background: linear-gradient(135deg, #e53935, #b71c1c);
+            box-shadow: inset 0 0 0 2px #ff8a80;
+        }
+        .home-green {
+            background: linear-gradient(135deg, #43a047, #2e7d32);
+            box-shadow: inset 0 0 0 2px #a5d6a7;
+        }
+        .home-yellow {
+            background: linear-gradient(135deg, #fdd835, #f9a825);
+            box-shadow: inset 0 0 0 2px #fff59d;
+        }
+        .home-blue {
+            background: linear-gradient(135deg, #1e88e5, #1565c0);
+            box-shadow: inset 0 0 0 2px #90caf9;
+        }
+
+        /* Decoración para las casillas de salida de cada color (triángulos pequeños) */
+        .start-spot {
+            position: relative;
+        }
+        .start-spot::before {
+            content: "⚫";
+            font-size: 0.9rem;
+            opacity: 0.6;
+            color: #3e2a1f;
+        }
+
+        /* Casillas centrales para el área de llegada a la meta */
+        .goal-area {
+            background: #f5deb3;
+            position: relative;
+        }
+        .goal-red {
+            background: radial-gradient(circle, #ff5252, #b71c1c);
+        }
+        .goal-green {
+            background: radial-gradient(circle, #69f0ae, #1b5e20);
+        }
+        .goal-yellow {
+            background: radial-gradient(circle, #ffee58, #f57f17);
+        }
+        .goal-blue {
+            background: radial-gradient(circle, #64b5f6, #0d47a1);
+        }
+
+        /* Centro del tablero (zona neutra grande) */
+        .center-home {
+            background: #e0cba0;
+            background-image: radial-gradient(circle at 25% 40%, #d4b87a 1.5px, transparent 1.5px);
+            background-size: 18px 18px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #79553b;
+            text-shadow: 2px 2px 0 rgba(255,235,190,0.8);
+        }
+
+        /* Herramienta para indicar el título responsivo debajo */
+        .board-footer {
+            text-align: center;
+            margin-top: 20px;
+            color: #f9eec1;
+            font-weight: bold;
+            text-shadow: 1px 1px 0 #2d4a2c;
+            letter-spacing: 1px;
+        }
+        .board-footer p {
+            background: #2c4b2e80;
+            display: inline-block;
+            padding: 5px 18px;
+            border-radius: 50px;
+            backdrop-filter: blur(4px);
+            font-size: 0.9rem;
+        }
+
+        /* Efecto hover para distinguir casillas */
+        .cell:hover {
+            filter: brightness(0.97);
+            transform: scale(0.98);
+            transition: 0.05s;
+            cursor: pointer;
+        }
+
+        /* Adaptación para móviles: texto más pequeño en casillas especiales */
+        @media (max-width: 550px) {
+            .safe-star::after {
+                font-size: 0.8rem;
+            }
+            .center-home {
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div>
+    <div class="game-container">
+        <div class="ludo-board" id="ludoBoard"></div>
+        <div class="board-footer">
+            <p>✨ TABLERO DE LUDO CLÁSICO ✨</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Construcción dinámica del tablero 15x15 basado en la geometría tradicional del Ludo
+    // Cada celda recibe clases según su función: camino de color, casilla segura (estrella), hogar, meta, etc.
+    // Coordenadas: fila 0..14, col 0..14
+    
+    function buildLudoBoard() {
+        const board = document.getElementById('ludoBoard');
+        board.innerHTML = '';
+        
+        // Definimos regiones:
+        // - Cada esquina 6x6 es la "casa" de cada color (home zone) (excepto algunas intersecciones)
+        // - Los caminos exteriores forman una cruz + recorrido cuadrado.
+        // Lógica basada en tablero Ludo tradicional: 
+        //   * Casillas camino principal: anillo perimetral más pasillos hacia el centro.
+        //   * Coordenadas relevantes: filas/cols 0,1,2,3,4,5 (zona roja derecha/arriba) 
+        //   * Estructura simplificada pero visualmente reconocible.
+        
+        // Mapeo manual preciso para que coincida con la disposición típica de Ludo:
+        // Usaremos condiciones por coordenada para asignar las clases correctas.
+        
+        for (let row = 0; row < 15; row++) {
+            for (let col = 0; col < 15; col++) {
+                const cell = document.createElement('div');
+                cell.classList.add('cell');
+                
+                // 1. Zonas centrales: camino neutro y meta central (círculo de llegada)
+                const isCenterColumn = (col >= 6 && col <= 8);
+                const isCenterRow = (row >= 6 && row <= 8);
+                
+                // ----- Área de la META (en el centro del tablero, donde confluyen los caminos de colores) -----
+                if (row === 7 && col === 7) {
+                    cell.classList.add('center-home');
+                    cell.textContent = '★';
+                    cell.style.fontSize = '1.6rem';
+                    cell.style.fontWeight = 'bold';
+                    board.appendChild(cell);
+                    continue;
+                }
+                
+                // Senderos hacia la meta desde cada color (los últimos tramos)
+                // Rojo (parte superior derecha -> camino vertical hacia el centro)
+                const redGoalPath = (row >= 7 && row <= 12 && col === 7 && row <= 12 && row !== 7);
+                const greenGoalPath = (col >= 7 && col <= 12 && row === 7 && col !== 7);
+                const yellowGoalPath = (row <= 7 && row >= 2 && col === 7 && row >= 2 && row !== 7);
+                const blueGoalPath = (col <= 7 && col >= 2 && row === 7 && col !== 7);
+                
+                // ---- DEFINICIÓN DE CAMINOS PRINCIPALES POR COLOR (pasillos desde la esquina hacia el borde) ----
+                // Rojo: área superior derecha (filas 0-5, columnas 9-14) y camino exterior fila 6 col 9-14 + columna 8 filas 6-?
+                const isRedRegion = ( (row >= 0 && row <= 5 && col >= 9 && col <= 14) ||  // casa roja
+                                      (row === 6 && col >= 9 && col <= 14) ||                // fila superior camino rojo
+                                      (col === 8 && row >= 6 && row <= 12) );                // bajada roja hacia centro
+                // Verde: esquina superior izquierda (filas 0-5, cols 0-5) + borde superior horizontal
+                const isGreenRegion = ( (row >= 0 && row <= 5 && col >= 0 && col <= 5) ||
+                                        (row === 6 && col >= 0 && col <= 5) ||
+                                        (col === 6 && row >= 6 && row <= 12) );
+                // Amarillo: inferior izquierda (filas 9-14, cols 0-5)
+                const isYellowRegion = ( (row >= 9 && row <= 14 && col >= 0 && col <= 5) ||
+                                         (row === 8 && col >= 0 && col <= 5) ||
+                                         (col === 6 && row >= 2 && row <= 8) );
+                // Azul: inferior derecha (filas 9-14, cols 9-14)
+                const isBlueRegion = ( (row >= 9 && row <= 14 && col >= 9 && col <= 14) ||
+                                       (row === 8 && col >= 9 && col <= 14) ||
+                                       (col === 8 && row >= 2 && row <= 8) );
+                
+                // Casillas exteriores del anillo (borde completo) - parte del camino global, ya que Ludo tiene forma cuadrada con camino perimetral.
+                const isOuterRing = (row === 0 || row === 14 || col === 0 || col === 14);
+                // Pero debemos combinar lógica para no solapar regiones de color con colores erroneos
+                
+                // Determinar tipo de camino principal: Color según su región (prioridad a regiones de camino principal)
+                let pathClass = '';
+                if (isRedRegion) pathClass = 'red-path';
+                else if (isGreenRegion) pathClass = 'green-path';
+                else if (isYellowRegion) pathClass = 'yellow-path';
+                else if (isBlueRegion) pathClass = 'blue-path';
+                else if (isOuterRing) {
+                    // El anillo exterior pertenece a colores mixtos según su ubicación para dar efecto arcoíris
+                    if ((row === 0 && col <= 7) || (col === 0 && row <= 7)) pathClass = 'green-path';
+                    else if ((row === 0 && col >= 7) || (col === 14 && row <= 7)) pathClass = 'red-path';
+                    else if ((row === 14 && col <= 7) || (col === 0 && row >= 7)) pathClass = 'yellow-path';
+                    else if ((row === 14 && col >= 7) || (col === 14 && row >= 7)) pathClass = 'blue-path';
+                    else pathClass = '';
+                }
+                
+                // Asignar clase de color si existe
+                if (pathClass) cell.classList.add(pathClass);
+                
+                // 2. Casillas especiales "estrella" (seguros) en posiciones clásicas de Ludo
+                // Las estrellas suelen estar en: (1,6) (6,1) (8,13) (13,8) (6,13) (13,6) (1,8) (8,1) entre otras
+                const starPositions = [
+                    [1,6], [6,1], [8,13], [13,8],   // esquinas y opuestos
+                    [6,13], [13,6], [1,8], [8,1],
+                    [6,6], [8,8], [6,8], [8,6]       // puntos cerca del centro
+                ];
+                let isStar = starPositions.some(([r,c]) => r === row && c === col);
+                if (isStar && !(row === 7 && col === 7)) {
+                    cell.classList.add('safe-star');
+                }
+                
+                // 3. Agregar casillas de "HOME" (zona de salida de las fichas) - 4 cuadros dentro de cada casa
+                // Rojo: dentro de filas 1-4, cols 10-13
+                if (row >= 1 && row <= 4 && col >= 10 && col <= 13) cell.classList.add('home-red');
+                // Verde: filas 1-4, cols 1-4
+                if (row >= 1 && row <= 4 && col >= 1 && col <= 4) cell.classList.add('home-green');
+                // Amarillo: filas 10-13, cols 1-4
+                if (row >= 10 && row <= 13 && col >= 1 && col <= 4) cell.classList.add('home-yellow');
+                // Azul: filas 10-13, cols 10-13
+                if (row >= 10 && row <= 13 && col >= 10 && col <= 13) cell.classList.add('home-blue');
+                
+                // 4. Casillas de "Salida" (start) justo en el borde de la casa hacia el camino principal (color específico)
+                // Posiciones de salida roja: (5,8) o (6,9) según diseño, marcamos
+                if ((row === 5 && col === 8) || (row === 6 && col === 9)) {
+                    if (isRedRegion || pathClass === 'red-path') cell.classList.add('start-spot');
+                }
+                if ((row === 8 && col === 5) || (row === 9 && col === 6)) {
+                    if (isGreenRegion || pathClass === 'green-path') cell.classList.add('start-spot');
+                }
+                if ((row === 9 && col === 8) || (row === 8 && col === 9)) {
+                    if (isYellowRegion || pathClass === 'yellow-path') cell.classList.add('start-spot');
+                }
+                if ((row === 5 && col === 6) || (row === 6 && col === 5)) {
+                    if (isBlueRegion || pathClass === 'blue-path') cell.classList.add('start-spot');
+                }
+                
+                // 5. Zonas de meta (goal) donde las fichas entran justo antes del centro
+                if (redGoalPath && (row >= 8 && row <= 12 && col === 7)) cell.classList.add('goal-red');
+                if (greenGoalPath && (col >= 8 && col <= 12 && row === 7)) cell.classList.add('goal-green');
+                if (yellowGoalPath && (row <= 6 && row >= 2 && col === 7)) cell.classList.add('goal-yellow');
+                if (blueGoalPath && (col <= 6 && col >= 2 && row === 7)) cell.classList.add('goal-blue');
+                
+                // Añadir también los caminos hacia meta que son parte de la recta final (más vistoso)
+                if ((col === 7 && row > 7 && row < 14 && !redGoalPath) && isRedRegion) cell.classList.add('red-path');
+                if ((row === 7 && col > 7 && col < 14) && isGreenRegion) cell.classList.add('green-path');
+                if ((col === 7 && row < 7 && row > 0) && isYellowRegion) cell.classList.add('yellow-path');
+                if ((row === 7 && col < 7 && col > 0) && isBlueRegion) cell.classList.add('blue-path');
+                
+                // Refinar: para que la casilla central no tenga conflicto de clase estrella, ya definida.
+                if (row === 7 && col === 7) {
+                    cell.classList.remove('safe-star');
+                    cell.classList.add('center-home');
+                }
+                
+                // Añadir un pequeño detalle visual: si es una casilla de inicio de color, ponemos punto
+                if (cell.classList.contains('home-red') && !cell.classList.contains('start-spot')) {
+                    // decoración sutil
+                    if ((row === 2 && col === 11) || (row === 3 && col === 12)) cell.style.background = "radial-gradient(circle, #ff7961, #b71c1c)";
+                }
+                if (cell.classList.contains('home-green')) {
+                    if ((row === 2 && col === 2) || (row === 3 && col === 3)) cell.style.background = "radial-gradient(circle, #6fbf4c, #2e7d32)";
+                }
+                if (cell.classList.contains('home-yellow')) {
+                    if ((row === 11 && col === 2) || (row === 12 && col === 3)) cell.style.background = "radial-gradient(circle, #ffeb3b, #f57f17)";
+                }
+                if (cell.classList.contains('home-blue')) {
+                    if ((row === 11 && col === 11) || (row === 12 && col === 12)) cell.style.background = "radial-gradient(circle, #64b5f6, #0d47a1)";
+                }
+                
+                // Garantizar que las casillas de meta y estrella tengan algún contenido visual
+                if (cell.classList.contains('goal-red') && !cell.innerHTML.trim()) cell.textContent = '⬤';
+                if (cell.classList.contains('goal-green') && !cell.innerHTML.trim()) cell.textContent = '⬤';
+                if (cell.classList.contains('goal-yellow') && !cell.innerHTML.trim()) cell.textContent = '⬤';
+                if (cell.classList.contains('goal-blue') && !cell.innerHTML.trim()) cell.textContent = '⬤';
+                if (cell.classList.contains('safe-star') && !cell.innerHTML.trim()) cell.innerHTML = ''; // ya tiene pseudo-elemento
+                
+                // Pequeñas flechas de dirección en el camino principal (opcional)
+                if ((row === 0 && col === 7) || (row === 7 && col === 14) || (row === 14 && col === 7) || (row === 7 && col === 0)) {
+                    let arrow = '';
+                    if (row === 0 && col === 7) arrow = '▼';
+                    if (row === 7 && col === 14) arrow = '◀';
+                    if (row === 14 && col === 7) arrow = '▲';
+                    if (row === 7 && col === 0) arrow = '▶';
+                    cell.textContent = arrow;
+                    cell.style.fontSize = '0.9rem';
+                    cell.style.opacity = '0.7';
+                }
+                
+                // Casillas especiales extra: camino que conecta con el centro
+                if ((row === 6 && col === 7) || (row === 8 && col === 7) || (row === 7 && col === 6) || (row === 7 && col === 8)) {
+                    if (!cell.classList.contains('safe-star') && !cell.classList.contains('center-home')) {
+                        cell.style.background = "#eedfa0";
+                        cell.style.boxShadow = "inset 0 0 0 1px #cfb775";
+                    }
+                }
+                
+                // Si la celda no tiene clase específica de ruta pero pertenece al borde exterior, darle fondo suave
+                if (!pathClass && isOuterRing && !cell.classList.contains('safe-star')) {
+                    cell.style.backgroundColor = "#f5e2b2";
+                }
+                
+                board.appendChild(cell);
+            }
+        }
+        
+        // Post-procesamiento: ajustar pequeños detalles para que el centro tenga estrella dorada.
+        const centerCell = document.querySelector('.center-home');
+        if (centerCell) {
+            centerCell.style.fontSize = '2rem';
+            centerCell.style.background = "radial-gradient(circle, #ffc107, #ff8f00)";
+            centerCell.style.color = "#ffecb3";
+            centerCell.textContent = '👑';
+        }
+        
+        // Asegurar que las casillas de inicio (salida) tengan un punto visible
+        document.querySelectorAll('.start-spot').forEach(el => {
+            if (!el.textContent.trim() || el.textContent === '⚫') {
+                el.textContent = '●';
+                el.style.fontSize = '0.9rem';
+                el.style.color = '#4e3b28';
+            }
+        });
+        
+        // Dar un toque extra: círculos en los hogares para simular fichas
+        const homesRed = document.querySelectorAll('.home-red');
+        if (homesRed.length > 0) {
+            const redHomeCells = Array.from(homesRed).slice(0,4);
+            redHomeCells.forEach((cell, idx) => {
+                if(!cell.textContent.trim()) cell.textContent = '🔴';
+                cell.style.fontSize = '0.7rem';
+            });
+        }
+        document.querySelectorAll('.home-green').forEach(cell => {
+            if(!cell.textContent.trim()) cell.textContent = '🟢';
+            cell.style.fontSize = '0.7rem';
+        });
+        document.querySelectorAll('.home-yellow').forEach(cell => {
+            if(!cell.textContent.trim()) cell.textContent = '🟡';
+            cell.style.fontSize = '0.7rem';
+        });
+        document.querySelectorAll('.home-blue').forEach(cell => {
+            if(!cell.textContent.trim()) cell.textContent = '🔵';
+            cell.style.fontSize = '0.7rem';
+        });
+    }
+    
+    buildLudoBoard();
+</script>
+</body>
+</html>
